@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RGBX-SR refines depth, surface normals, albedo, and irradiance using a high-resolution RGB guide. Explore full-resolution comparisons with synchronized zoom.">
+  <title>RGBX-SR | RGB-Guided Intrinsic Super-Resolution</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="scenes.js"></script>
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+  <header class="topbar shell">
+    <a class="wordmark" href="#top" aria-label="RGBX-SR home"><i aria-hidden="true"></i>RGBX<span>-SR</span></a>
+    <nav aria-label="Project navigation">
+      <a href="#explore">Explore</a>
+      <a href="#method">Method</a>
+      <a href="rgbx-sr.pdf">Preprint PDF ↗</a>
+    </nav>
+  </header>
+  <main id="top">
+    <section class="hero shell" aria-labelledby="title">
+      <div class="intro">
+        <h1 id="title">RGB-guided intrinsic <em>super-resolution</em></h1>
+        <p class="lede">Recover fine detail and repair structure in depth, surface normals, albedo, and irradiance using the original high-resolution RGB image.</p>
+        <p class="authors">
+          <a href="https://gzhihongwei.github.io/">George Wei</a><sup>1,*</sup> ·
+          <a href="https://mfischer-ucl.github.io/">Michael Fischer</a><sup>2</sup><br>
+          <a href="https://krsingh.cs.ucdavis.edu/">Krishna Kumar Singh</a><sup>2</sup> ·
+          <a href="https://gorokee.github.io/jsyoon/">Jae Shin Yoon</a><sup>2</sup>
+        </p>
+        <p class="affiliations"><sup>1</sup> Carnegie Mellon University <span></span><sup>2</sup> Adobe</p>
+        <p class="affiliations"><sup>*</sup> Work done during an internship at Adobe.</p>
+        <div class="actions">
+          <a class="primary" href="#explore">Explore results <span aria-hidden="true">↓</span></a>
+          <a class="secondary" href="rgbx-sr.pdf">Preprint &amp; supplement ↗</a>
+        </div>
+        <p class="code-status"><i aria-hidden="true"></i> Code coming soon</p>
+      </div>
+      <figure class="hero-art">
+        <div class="hero-grid">
+          <div class="hero-rgb">
+            <img src="assets/workshop/rgb.webp" alt="RGB photograph of a worker leaning over a wooden workbench with power tools" fetchpriority="high">
+            <span>RGB guide</span>
+          </div>
+          <div>
+            <img src="assets/workshop/depth_normalized-ours.webp" alt="Refined depth of the workshop in false color">
+            <span>Depth</span>
+          </div>
+          <div>
+            <img src="assets/workshop/normal-ours.webp" alt="Refined surface orientations of the workbench, tools, and worker">
+            <span>Surface normals</span>
+          </div>
+        </div>
+        <figcaption>One photograph and two RGBX-SR outputs.</figcaption>
+      </figure>
+    </section>
+
+    <section class="gallery" id="explore" aria-labelledby="gallery-title">
+      <div class="shell">
+        <div class="scene-heading">
+          <div>
+            <h2 id="gallery-title">Interactive comparisons</h2>
+            <p>Hover over any image to zoom all three panels together. Click or tap to hold a crop.</p>
+          </div>
+          <div class="scene-meta">
+            <span id="resolution"></span>
+            <a id="source" target="_blank" rel="noopener noreferrer">Source photograph ↗</a>
+          </div>
+        </div>
+        <div class="scenes" id="scenes" aria-label="Select a photograph"></div>
+        <div class="viewer">
+          <div class="toolbar">
+            <div class="modalities" id="modalities" role="group" aria-label="Intrinsic modality"></div>
+            <label class="baseline">Baseline
+              <select id="baseline">
+                <option value="bilinear">Bilinear</option>
+                <option value="joint-bilateral">JBU (tuned)</option>
+                <option value="jiif">JIIF</option>
+                <option value="upsample-anything">Upsample Anything</option>
+              </select>
+            </label>
+          </div>
+          <div class="panels" id="panels"></div>
+          <div class="viewer-footer">
+            <div class="overview-wrap">
+              <button id="overview" type="button" aria-describedby="overview-help" aria-label="Move the linked zoom crop">
+                <img id="overview-image" alt="">
+                <span id="region" hidden></span>
+              </button>
+              <p id="overview-help">Reposition with the overview or arrow keys.<br>Press Escape to reset.</p>
+            </div>
+            <div class="zoom">
+              <label for="zoom">Zoom <output for="zoom" id="magnification">10×</output></label>
+              <input type="range" id="zoom" min="1" max="12" step=".25" value="10">
+              <button type="button" id="native" aria-pressed="false">1:1 pixels</button>
+              <button type="button" id="reset">Reset</button>
+            </div>
+          </div>
+          <p class="view-status" id="view-status" role="status"></p>
+        </div>
+        <p class="gallery-note">All methods use the same low-resolution RGB↔X prediction. These real photographs have no intrinsic ground truth. Depth is visualized as normalized disparity (0 far, 1 near).</p>
+        <noscript><p>Enable JavaScript to use the synchronized zoom.</p></noscript>
+      </div>
+    </section>
+
+    <section class="method shell" id="method" aria-labelledby="method-title">
+      <div>
+        <h2 id="method-title">How RGBX-SR works</h2>
+        <p>One model refines depth, surface normals, albedo, and irradiance. A modality prompt selects the output. In both training stages, auxiliary supervision teaches the model to distinguish material changes, occlusions, surface creases, and cast shadows.</p>
+        <h3>1. Adapt the image prior</h3>
+        <p>For 20,000 updates, conditional flow matching teaches the model to move from noise toward a clean high-resolution intrinsic map, guided by the RGB image and the low-resolution prediction.</p>
+        <h3>2. Train for single-step refinement</h3>
+        <p>For 6,000 updates, refinement starts from the low-resolution latent. At inference, one deterministic transformer pass refines that prediction using the high-resolution RGB guide.</p>
+      </div>
+      <figure>
+        <img src="assets/pipeline.webp" alt="Two-stage training diagram showing RGB and low-resolution intrinsic inputs, a modality prompt, flow matching, and low-resolution-anchored refinement" loading="lazy" width="1750" height="879">
+        <figcaption>Conditional flow matching followed by single-step refinement.</figcaption>
+      </figure>
+      <section class="ablation" id="ablation" aria-labelledby="model-ablation-title">
+        <div class="ablation-intro">
+          <h3 id="model-ablation-title">What do shared training and boundary supervision add?</h3>
+          <h4>One model across four modalities</h4>
+          <p>Compared with four separately trained specialists, a shared model improves depth, albedo, and irradiance PSNR and lowers mean normal error. Each forward pass uses RGB and the low-resolution estimate for the selected modality.</p>
+          <h4>Supervision for intrinsic boundaries</h4>
+          <p>Adding boundary supervision to the shared model reduces depth boundary error from 1.075 to 0.952 px and lowers gradient error in normals, albedo, and irradiance. Mean normal error rises slightly, and PSNR falls slightly across the other three modalities.</p>
+        </div>
+        <table class="ablation-table">
+          <caption>Selected results from the model ablation</caption>
+          <thead>
+            <tr>
+              <th scope="col">Metric</th>
+              <th scope="col">Unimodal <small>4 specialists</small></th>
+              <th scope="col">Shared <small>No boundary loss</small></th>
+              <th scope="col">Shared + boundaries <small>RGBX-SR</small></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="metric-group"><th scope="rowgroup" colspan="4">Reconstruction</th></tr>
+            <tr><th scope="row">Depth PSNR <small>dB ↑</small></th><td>25.975</td><td><strong>26.104</strong></td><td>26.100</td></tr>
+            <tr><th scope="row">Mean normal error <small>° ↓</small></th><td>12.885</td><td><strong>12.594</strong></td><td>12.806</td></tr>
+            <tr><th scope="row">Albedo PSNR <small>dB ↑</small></th><td>23.454</td><td><strong>23.465</strong></td><td>23.395</td></tr>
+            <tr><th scope="row">Irradiance PSNR <small>dB ↑</small></th><td>27.051</td><td><strong>27.434</strong></td><td>27.309</td></tr>
+          </tbody>
+          <tbody>
+            <tr class="metric-group"><th scope="rowgroup" colspan="4">Boundaries and local detail</th></tr>
+            <tr><th scope="row">Depth boundary error <small>px ↓</small></th><td>1.051</td><td>1.075</td><td><strong>0.952</strong></td></tr>
+            <tr><th scope="row">Normal gradient MAE <small>↓</small></th><td><strong>0.01243</strong></td><td>0.01249</td><td><strong>0.01243</strong></td></tr>
+            <tr><th scope="row">Albedo gradient MAE <small>↓</small></th><td>0.00776</td><td>0.00779</td><td><strong>0.00743</strong></td></tr>
+            <tr><th scope="row">Irradiance gradient MAE <small>↓</small></th><td>0.00540</td><td>0.00525</td><td><strong>0.00516</strong></td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="ablation" aria-labelledby="ablation-title">
+        <div class="ablation-intro">
+          <h3 id="ablation-title">Why train in two stages?</h3>
+          <p>At the same budget of 26,000 training updates per run, the two-stage schedule scored best on all 12 metrics reported for the 4K ablation cohort.</p>
+        </div>
+        <div>
+          <table class="ablation-table">
+            <caption>Selected results on the 4K ablation cohort</caption>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Flow only <small>26k flow</small></th>
+                <th scope="col">Direct one-step <small>26k refinement</small></th>
+                <th scope="col">Two-stage <small>20k flow + 6k refinement</small></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Depth boundary error <small>px ↓</small></th><td>1.260</td><td>1.119</td><td><strong>0.854</strong></td></tr>
+              <tr><th scope="row">Mean normal error <small>° ↓</small></th><td>16.064</td><td>13.057</td><td><strong>12.506</strong></td></tr>
+              <tr><th scope="row">Albedo PSNR <small>dB ↑</small></th><td>21.999</td><td>23.327</td><td><strong>23.561</strong></td></tr>
+              <tr><th scope="row">Irradiance PSNR <small>dB ↑</small></th><td>25.827</td><td>26.840</td><td><strong>27.167</strong></td></tr>
+            </tbody>
+          </table>
+          <p class="ablation-note">At inference, flow-only samples from noise for 20 Euler steps. Both refinement schedules use a single transformer pass starting from the low-resolution prediction.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+  <footer class="shell"><a class="wordmark" href="#top"><i aria-hidden="true"></i>RGBX<span>-SR</span></a><span>Carnegie Mellon University · Adobe</span></footer>
+</body>
+</html>
