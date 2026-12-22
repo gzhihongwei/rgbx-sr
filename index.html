@@ -6,7 +6,7 @@
   <meta name="description" content="RGBX-SR refines depth, surface normals, albedo, and irradiance using a high-resolution RGB guide. Explore full-resolution comparisons with synchronized zoom.">
   <title>RGBX-SR | RGB-Guided Intrinsic Super-Resolution</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=paper-teaser">
+  <link rel="stylesheet" href="style.css?v=comparison-labels">
   <script defer src="scenes.js"></script>
   <script defer src="viewer.js?v=8f6a22b"></script>
   <script defer src="method.js"></script>
@@ -71,8 +71,8 @@
             <div class="modalities" id="modalities" role="group" aria-label="Intrinsic modality"></div>
             <div class="comparison-controls">
               <div class="modalities" id="comparison-mode" role="group" aria-label="Comparison layout">
-                <button id="grid-view" type="button" aria-pressed="true">Four panels</button>
-                <button id="wipe-view" type="button" aria-pressed="false">Before / after</button>
+                <button id="grid-view" type="button" aria-pressed="true">Compare methods<small>RGB, bilinear, baseline, RGBX-SR</small></button>
+                <button id="wipe-view" type="button" aria-pressed="false">Input / output slider<small>Low-res input and RGBX-SR overlaid</small></button>
               </div>
               <label class="baseline" id="baseline-control">Compare with
                 <select id="baseline">

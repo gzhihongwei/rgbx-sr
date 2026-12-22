@@ -67,6 +67,9 @@ h2 { font-size: clamp(34px, 4vw, 54px); font-weight: 620; letter-spacing: -.065e
 .modalities button[aria-pressed=true], .zoom button[aria-pressed=true] { background: var(--accent); color: #162116; border-color: var(--accent); }
 .baseline, .zoom label { font: 12px var(--mono); color: var(--muted); }
 .comparison-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#comparison-mode { align-items: stretch; }
+#comparison-mode button { display: grid; gap: 2px; text-align: left; font-weight: 650; line-height: 1.25; }
+#comparison-mode small { font-size: 11px; font-weight: 400; opacity: .84; }
 .baseline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; font-weight: 700; color: var(--text); }
 .baseline select { border-color: #8ba478; color: var(--accent); font-weight: 700; }
 .zoom input { width: clamp(75px, 14vw, 180px); }
@@ -150,6 +153,7 @@ footer { border-top: 1px solid var(--line); display: flex; gap: 12px; align-item
   .scene-heading { align-items: start; flex-direction: column; gap: 7px; }
   .scene-meta { display: flex; gap: 12px; flex-wrap: wrap; text-align: left; }
   .panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #comparison-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .frame { aspect-ratio: 1.35; }
   .panel figcaption { font-size: 10px; overflow-wrap: anywhere; }
   .viewer-footer { align-items: start; }
