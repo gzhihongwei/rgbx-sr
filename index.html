@@ -39,37 +39,33 @@
         </div>
       </div>
       <figure class="hero-art">
-        <div class="hero-group-label">Inputs for one pass</div>
-        <div class="hero-grid hero-inputs">
-          <div>
-            <img src="assets/workshop/rgb.webp" alt="RGB photograph of a worker leaning over a wooden workbench with power tools" fetchpriority="high">
-            <span>High-resolution RGB guide</span>
+        <div class="hero-guide">
+          <img src="assets/workshop/rgb.webp" alt="RGB photograph of a worker leaning over a wooden workbench with power tools" fetchpriority="high">
+          <p><strong>High-resolution RGB guide</strong><span>The same photo guides all four comparisons.</span></p>
+        </div>
+        <div class="hero-pairs">
+          <div class="hero-pair">
+            <strong>Depth</strong>
+            <div><img src="assets/workshop/depth_normalized-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop depth"><span>Low-res input</span></div>
+            <div><img src="assets/workshop/depth_normalized-ours.webp" alt="Refined workshop depth"><span>RGBX-SR</span></div>
           </div>
-          <div>
-            <img src="assets/workshop/depth_normalized-bilinear.webp" alt="Bilinearly enlarged low-resolution depth estimate for the workshop">
-            <span>Low-resolution depth</span>
+          <div class="hero-pair">
+            <strong>Surface normals</strong>
+            <div><img src="assets/workshop/normal-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop surface normals"><span>Low-res input</span></div>
+            <div><img src="assets/workshop/normal-ours.webp" alt="Refined workshop surface normals"><span>RGBX-SR</span></div>
+          </div>
+          <div class="hero-pair">
+            <strong>Albedo</strong>
+            <div><img src="assets/workshop/albedo-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop albedo"><span>Low-res input</span></div>
+            <div><img src="assets/workshop/albedo-ours.webp" alt="Refined workshop albedo"><span>RGBX-SR</span></div>
+          </div>
+          <div class="hero-pair">
+            <strong>Irradiance</strong>
+            <div><img src="assets/workshop/irradiance-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop irradiance"><span>Low-res input</span></div>
+            <div><img src="assets/workshop/irradiance-ours.webp" alt="Refined workshop irradiance"><span>RGBX-SR</span></div>
           </div>
         </div>
-        <div class="hero-group-label hero-results-label">RGBX-SR outputs across four passes</div>
-        <div class="hero-grid hero-outputs">
-          <div>
-            <img src="assets/workshop/depth_normalized-ours.webp" alt="Refined depth of the workshop in false color">
-            <span>Depth</span>
-          </div>
-          <div>
-            <img src="assets/workshop/normal-ours.webp" alt="Refined surface orientations of the workbench, tools, and worker">
-            <span>Surface normals</span>
-          </div>
-          <div>
-            <img src="assets/workshop/albedo-ours.webp" alt="Refined workshop albedo showing surface colors">
-            <span>Albedo</span>
-          </div>
-          <div>
-            <img src="assets/workshop/irradiance-ours.webp" alt="Refined irradiance showing lighting across the workshop">
-            <span>Irradiance</span>
-          </div>
-        </div>
-        <figcaption>The input estimate is shown bilinearly enlarged. Each pass refines the selected modality’s own estimate.</figcaption>
+        <figcaption>Inputs are shown bilinearly enlarged. RGBX-SR refines one modality per pass.</figcaption>
       </figure>
     </section>
 
