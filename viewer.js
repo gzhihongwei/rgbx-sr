@@ -15,7 +15,6 @@ const loading = byId("highres-loading");
 const viewStatus = byId("view-status");
 const gridView = byId("grid-view");
 const wipeView = byId("wipe-view");
-const wipePosition = byId("wipe-position");
 const defaultZoom = slider.defaultValue;
 const imageCenter = { x: 0.5, y: 0.5 };
 const panDirections = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -26,6 +25,8 @@ let hoverCenter = null;
 let lockedCenter = null;
 let nativePixels = false;
 let wipe = false;
+let wipeSplit = 50;
+let dividerPointer = null;
 let frames = [];
 let layers = [];
 let fullState = "idle";
@@ -81,6 +82,7 @@ function selectScene() {
 
 function renderPanels() {
   hoverCenter = null;
+  dividerPointer = null;
   frames = [];
   layers = [];
   fullState = "idle";
@@ -97,20 +99,18 @@ function renderPanels() {
   ];
   panelGrid.classList.toggle("wipe", wipe);
   if (wipe) {
-    const both = makePanel("Bilinear input", `${item.name} ${property}, before and after`);
+    const both = makePanel("Low-res input (bilinear)", `${item.name} ${property}, before and after`);
     const reveal = document.createElement("span");
     reveal.textContent = "RGBX-SR";
     const inputLabel = document.createElement("span");
-    inputLabel.textContent = "Bilinear input";
+    inputLabel.textContent = "Low-res input (bilinear)";
     both.caption.replaceChildren(inputLabel, reveal);
     addLayer(both.frame, comparison[1][0], inputLabel.textContent);
     const output = document.createElement("span");
     output.className = "wipe-layer";
     addLayer(output, comparison[3][0], reveal.textContent);
-    const divider = document.createElement("span");
-    divider.className = "wipe-divider";
-    divider.ariaHidden = "true";
-    both.frame.append(output, divider);
+    both.frame.append(output);
+    both.viewport.append(makeDivider(both.viewport));
     panelGrid.replaceChildren(both.figure);
   } else {
     panelGrid.replaceChildren(...comparison.map(([file, label]) => {
@@ -132,17 +132,78 @@ function makePanel(label, description) {
   frame.className = "frame";
   frame.setAttribute("aria-label", `Zoom from ${description}`);
   frame.setAttribute("aria-describedby", "overview-help");
-  frame.addEventListener("pointerenter", previewCrop);
-  frame.addEventListener("pointermove", previewCrop);
-  frame.addEventListener("pointerleave", clearPreview);
-  frame.addEventListener("pointercancel", clearPreview);
+  const viewport = wipe ? document.createElement("div") : frame;
+  if (wipe) {
+    viewport.className = "wipe-viewport";
+    viewport.append(frame);
+  }
+  viewport.addEventListener("pointerenter", previewCrop);
+  viewport.addEventListener("pointermove", previewCrop);
+  const clearHover = () => {
+    if (dividerPointer === null) clearPreview();
+  };
+  viewport.addEventListener("pointerleave", clearHover);
+  viewport.addEventListener("pointercancel", clearHover);
   frame.addEventListener("click", event => {
     lockCrop(event.detail === 0 ? lockedCenter ?? imageCenter : pointInPanel(event));
   });
   frame.addEventListener("keydown", panCrop);
-  figure.append(caption, frame);
+  figure.append(caption, viewport);
   frames.push(frame);
-  return {figure, caption, frame};
+  return {figure, caption, frame, viewport};
+}
+
+function makeDivider(viewport) {
+  const divider = document.createElement("div");
+  divider.className = "wipe-divider";
+  divider.tabIndex = 0;
+  divider.setAttribute("role", "slider");
+  divider.setAttribute("aria-label", "Low-res input versus RGBX-SR");
+  divider.setAttribute("aria-describedby", "wipe-help");
+  divider.setAttribute("aria-valuemin", "0");
+  divider.setAttribute("aria-valuemax", "100");
+  const handle = document.createElement("span");
+  handle.textContent = "↔";
+  handle.setAttribute("aria-hidden", "true");
+  divider.append(handle);
+
+  function setSplit(value) {
+    wipeSplit = restrict(Math.round(value), 0, 100);
+    viewport.style.setProperty("--wipe-fraction", wipeSplit / 100);
+    divider.setAttribute("aria-valuenow", wipeSplit);
+    divider.setAttribute("aria-valuetext", `${wipeSplit}% low-res input, ${100 - wipeSplit}% RGBX-SR`);
+  }
+
+  divider.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || dividerPointer !== null) return;
+    dividerPointer = event.pointerId;
+    divider.setPointerCapture(event.pointerId);
+  });
+  divider.addEventListener("pointermove", event => {
+    if (event.pointerId !== dividerPointer) return;
+    const frame = viewport.getBoundingClientRect();
+    const image = layers[0].image.getBoundingClientRect();
+    const left = Math.max(frame.left, image.left);
+    const right = Math.min(frame.right, image.right);
+    if (right > left) setSplit(100 * (event.clientX - left) / (right - left));
+  });
+  divider.addEventListener("lostpointercapture", event => {
+    if (event.pointerId !== dividerPointer) return;
+    dividerPointer = null;
+    const {left, right, top, bottom} = viewport.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+      clearPreview();
+    }
+  });
+  divider.addEventListener("keydown", event => {
+    const changes = {ArrowLeft: -2, ArrowDown: -2, ArrowRight: 2, ArrowUp: 2, PageDown: -10, PageUp: 10};
+    const value = event.key === "Home" ? 0 : event.key === "End" ? 100 : wipeSplit + changes[event.key];
+    if (!Number.isFinite(value)) return;
+    event.preventDefault();
+    setSplit(value);
+  });
+  setSplit(wipeSplit);
+  return divider;
 }
 
 function addLayer(container, file, alt) {
@@ -209,7 +270,7 @@ function pointInPanel(event) {
 }
 
 function previewCrop(event) {
-  if (event.pointerType === "touch") return;
+  if (event.pointerType === "touch" || dividerPointer !== null) return;
   hoverCenter = pointInPanel(event);
   updateView();
 }
@@ -271,6 +332,12 @@ function updateView() {
     image.style.height = `${imageHeight}px`;
     image.style.transform = `translate(${left}px, ${top}px)`;
   }
+  if (wipe) {
+    const viewport = frames[0].parentElement;
+    const start = Math.max(0, left);
+    viewport.style.setProperty("--wipe-start", `${start}px`);
+    viewport.style.setProperty("--wipe-width", `${Math.min(clientWidth, left + imageWidth) - start}px`);
+  }
 
   const region = byId("region");
   const cropWidth = Math.min(1, clientWidth / imageWidth);
@@ -307,16 +374,11 @@ function setLayout(useWipe) {
   gridView.setAttribute("aria-pressed", String(!wipe));
   wipeView.setAttribute("aria-pressed", String(wipe));
   byId("baseline-control").hidden = wipe;
-  byId("wipe-control").hidden = !wipe;
+  byId("wipe-help").hidden = !wipe;
   renderPanels();
 }
 gridView.addEventListener("click", () => setLayout(false));
 wipeView.addEventListener("click", () => setLayout(true));
-wipePosition.addEventListener("input", () => {
-  const amount = `${wipePosition.value}%`;
-  panelGrid.style.setProperty("--reveal", amount);
-  byId("wipe-amount").value = amount;
-});
 slider.addEventListener("input", () => lockCrop(lockedCenter ?? imageCenter));
 native.addEventListener("click", () => {
   nativePixels = !nativePixels;

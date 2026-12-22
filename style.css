@@ -89,12 +89,15 @@ h2 { font-size: clamp(34px, 4vw, 54px); font-weight: 620; letter-spacing: -.065e
 .frame:focus-visible { outline-offset: -3px; z-index: 1; }
 .frame img { position: absolute; inset: 0 auto auto 0; max-width: none; transform-origin: top left; user-select: none; pointer-events: none; }
 .frame[data-preview-only]::after { content: "Preview only"; position: absolute; inset: 6px auto auto 6px; padding: 3px 6px; border-radius: 3px; background: #10161be8; color: var(--text); font: 11px var(--mono); pointer-events: none; }
+.wipe-viewport { position: relative; overflow: hidden; --wipe-position: calc(var(--wipe-start, 0px) + var(--wipe-width, 100%) * var(--wipe-fraction, .5)); }
 .wipe .frame { aspect-ratio: 1.65; }
-.wipe-layer { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 0 0 calc(100% - var(--reveal, 50%))); }
-.wipe-divider { position: absolute; top: 0; bottom: 0; left: calc(100% - var(--reveal, 50%)); width: 2px; background: var(--accent); pointer-events: none; transform: translateX(-50%); }
-.wipe-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); font: 12px var(--mono); }
-.wipe-control input { width: min(300px, 52%); }
-.wipe-control output { min-width: 4ch; color: var(--accent); }
+.wipe-layer { position: absolute; inset: 0; overflow: hidden; clip-path: inset(0 0 0 var(--wipe-position)); }
+.wipe-divider { position: absolute; z-index: 1; inset: 0 auto 0 var(--wipe-position); transform: translateX(-50%); width: 38px; display: grid; place-items: center; cursor: ew-resize; touch-action: none; }
+.wipe-divider::before { content: ""; position: absolute; inset: 0 calc(50% - 1px); background: var(--accent); }
+.wipe-divider span { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--accent); border-radius: 50%; background: #101415; color: var(--accent); font-size: 17px; }
+.wipe-divider:focus-visible { outline: none; }
+.wipe-divider:focus-visible span { outline: 2px solid var(--text); outline-offset: 2px; }
+.wipe-help { padding: 10px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .highres-loading { display: grid; grid-auto-flow: column; gap: 11px; place-content: center; align-items: center; position: absolute; inset: 0; z-index: 2; background: #101415ee; color: var(--text); font-size: 14px; pointer-events: none; }
 .spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: loading-spin .8s linear infinite; }
 @keyframes loading-spin { to { transform: rotate(360deg); } }
