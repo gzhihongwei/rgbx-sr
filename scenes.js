@@ -81,15 +81,6 @@ const SCENES = [
     "credit": "https://unsplash.com/photos/EGLt8RpNqcE"
   },
   {
-    "id": "portrait",
-    "name": "Portrait",
-    "size": [
-      3721,
-      4096
-    ],
-    "credit": "https://www.pexels.com/photo/774091/"
-  },
-  {
     "id": "rock-surface",
     "name": "Rock surface",
     "size": [

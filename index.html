@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="style.css">
   <script defer src="scenes.js"></script>
   <script defer src="viewer.js"></script>
+  <script defer src="method.js"></script>
 </head>
 <body>
   <header class="topbar shell">
@@ -23,7 +24,7 @@
     <section class="hero shell" aria-labelledby="title">
       <div class="intro">
         <h1 id="title">RGB-guided intrinsic <em>super-resolution</em></h1>
-        <p class="lede">Recover fine detail and repair structure in depth, surface normals, albedo, and irradiance using the original high-resolution RGB image.</p>
+        <p class="lede">Give RGBX-SR a low-resolution intrinsic prediction and its high-resolution RGB image. One shared model upsamples and refines depth, surface normals, albedo, or irradiance.</p>
         <p class="authors">
           <a href="https://gzhihongwei.github.io/">George Wei</a><sup>1,*</sup> ·
           <a href="https://mfischer-ucl.github.io/">Michael Fischer</a><sup>2</sup><br>
@@ -36,14 +37,21 @@
           <a class="primary" href="#explore">Explore results <span aria-hidden="true">↓</span></a>
           <a class="secondary" href="rgbx-sr.pdf">Preprint &amp; supplement ↗</a>
         </div>
-        <p class="code-status"><i aria-hidden="true"></i> Code coming soon</p>
       </div>
       <figure class="hero-art">
-        <div class="hero-grid">
-          <div class="hero-rgb">
+        <div class="hero-group-label">Inputs for one pass</div>
+        <div class="hero-grid hero-inputs">
+          <div>
             <img src="assets/workshop/rgb.webp" alt="RGB photograph of a worker leaning over a wooden workbench with power tools" fetchpriority="high">
-            <span>RGB guide</span>
+            <span>High-resolution RGB guide</span>
           </div>
+          <div>
+            <img src="assets/workshop/depth_normalized-bilinear.webp" alt="Bilinearly enlarged low-resolution depth estimate for the workshop">
+            <span>Low-resolution depth</span>
+          </div>
+        </div>
+        <div class="hero-group-label hero-results-label">RGBX-SR outputs across four passes</div>
+        <div class="hero-grid hero-outputs">
           <div>
             <img src="assets/workshop/depth_normalized-ours.webp" alt="Refined depth of the workshop in false color">
             <span>Depth</span>
@@ -52,8 +60,16 @@
             <img src="assets/workshop/normal-ours.webp" alt="Refined surface orientations of the workbench, tools, and worker">
             <span>Surface normals</span>
           </div>
+          <div>
+            <img src="assets/workshop/albedo-ours.webp" alt="Refined workshop albedo showing surface colors">
+            <span>Albedo</span>
+          </div>
+          <div>
+            <img src="assets/workshop/irradiance-ours.webp" alt="Refined irradiance showing lighting across the workshop">
+            <span>Irradiance</span>
+          </div>
         </div>
-        <figcaption>One photograph and two RGBX-SR outputs.</figcaption>
+        <figcaption>The input estimate is shown bilinearly enlarged. Each pass refines the selected modality’s own estimate.</figcaption>
       </figure>
     </section>
 
@@ -62,7 +78,7 @@
         <div class="scene-heading">
           <div>
             <h2 id="gallery-title">Interactive comparisons</h2>
-            <p>Hover over any image to zoom all three panels together. Click or tap to hold a crop.</p>
+            <p>Hover over any image to zoom the comparisons together at 10×. Click or tap to hold a crop.</p>
           </div>
           <div class="scene-meta">
             <span id="resolution"></span>
@@ -73,16 +89,32 @@
         <div class="viewer">
           <div class="toolbar">
             <div class="modalities" id="modalities" role="group" aria-label="Intrinsic modality"></div>
-            <label class="baseline">Baseline
-              <select id="baseline">
-                <option value="bilinear">Bilinear</option>
-                <option value="joint-bilateral">JBU (tuned)</option>
-                <option value="jiif">JIIF</option>
-                <option value="upsample-anything">Upsample Anything</option>
-              </select>
-            </label>
+            <div class="comparison-controls">
+              <div class="modalities" id="comparison-mode" role="group" aria-label="Comparison layout">
+                <button id="grid-view" type="button" aria-pressed="true">Four panels</button>
+                <button id="wipe-view" type="button" aria-pressed="false">Before / after</button>
+              </div>
+              <label class="baseline" id="baseline-control">Compare with
+                <select id="baseline">
+                  <option value="upsample-anything" selected>Upsample Anything</option>
+                  <option value="joint-bilateral">JBU (tuned)</option>
+                  <option value="jiif">JIIF</option>
+                </select>
+              </label>
+            </div>
           </div>
-          <div class="panels" id="panels"></div>
+          <div class="comparison-viewport">
+            <div class="panels" id="panels"></div>
+            <div class="highres-loading" id="highres-loading" role="status" hidden>
+              <span class="spinner" aria-hidden="true"></span>
+              Loading high-resolution content…
+            </div>
+          </div>
+          <div class="wipe-control" id="wipe-control" hidden>
+            <label for="wipe-position">Reveal RGBX-SR</label>
+            <input type="range" id="wipe-position" min="0" max="100" value="50" aria-label="Reveal RGBX-SR output">
+            <output id="wipe-amount" for="wipe-position">50%</output>
+          </div>
           <div class="viewer-footer">
             <div class="overview-wrap">
               <button id="overview" type="button" aria-describedby="overview-help" aria-label="Move the linked zoom crop">
@@ -100,7 +132,7 @@
           </div>
           <p class="view-status" id="view-status" role="status"></p>
         </div>
-        <p class="gallery-note">All methods use the same low-resolution RGB↔X prediction. These real photographs have no intrinsic ground truth. Depth is visualized as normalized disparity (0 far, 1 near).</p>
+        <p class="gallery-note">Bilinear shows the low-resolution RGB↔X input enlarged to the RGB size. The guided methods all use that same prediction. The photos have no intrinsic ground truth. Depth colors show normalized disparity (0 far, 1 near).</p>
         <noscript><p>Enable JavaScript to use the synchronized zoom.</p></noscript>
       </div>
     </section>
@@ -109,14 +141,21 @@
       <div>
         <h2 id="method-title">How RGBX-SR works</h2>
         <p>One model refines depth, surface normals, albedo, and irradiance. A modality prompt selects the output. In both training stages, auxiliary supervision teaches the model to distinguish material changes, occlusions, surface creases, and cast shadows.</p>
-        <h3>1. Adapt the image prior</h3>
-        <p>For 20,000 updates, conditional flow matching teaches the model to move from noise toward a clean high-resolution intrinsic map, guided by the RGB image and the low-resolution prediction.</p>
-        <h3>2. Train for single-step refinement</h3>
-        <p>For 6,000 updates, refinement starts from the low-resolution latent. At inference, one deterministic transformer pass refines that prediction using the high-resolution RGB guide.</p>
+        <p>Select a stage to see what the model starts from, and choose a modality to inspect its input and final output.</p>
       </div>
-      <figure>
-        <img src="assets/pipeline.webp" alt="Two-stage training diagram showing RGB and low-resolution intrinsic inputs, a modality prompt, flow matching, and low-resolution-anchored refinement" loading="lazy" width="1750" height="879">
-        <figcaption>Conditional flow matching followed by single-step refinement.</figcaption>
+      <figure class="method-diagram" aria-label="Interactive RGBX-SR method diagram">
+        <div class="modalities" id="method-stages" role="group" aria-label="Training and inference stage"></div>
+        <div class="method-state" id="method-state" aria-live="polite">
+          <div><strong>Starts from</strong><span id="method-start"></span></div>
+          <div><strong id="method-action-label"></strong><span id="method-action"></span></div>
+        </div>
+        <p class="method-caption" id="method-description"></p>
+        <div class="modalities" id="method-modes" role="group" aria-label="Example output modality"></div>
+        <div class="method-images">
+          <div><img src="assets/workshop/rgb.webp" alt="Workshop photograph" loading="lazy"><span>RGB guide</span></div>
+          <div><img id="method-input" src="assets/workshop/depth_normalized-bilinear.webp" alt="Low-resolution workshop depth enlarged bilinearly" loading="lazy"><span>Bilinear input</span></div>
+          <div><img id="method-output" src="assets/workshop/depth_normalized-ours.webp" alt="RGBX-SR workshop depth" loading="lazy"><span>Final RGBX-SR output</span></div>
+        </div>
       </figure>
       <section class="ablation" id="ablation" aria-labelledby="model-ablation-title">
         <div class="ablation-intro">

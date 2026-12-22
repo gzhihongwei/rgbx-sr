@@ -10,6 +10,12 @@ const overview = byId("overview");
 const slider = byId("zoom");
 const magnification = byId("magnification");
 const native = byId("native");
+const panelGrid = byId("panels");
+const loading = byId("highres-loading");
+const viewStatus = byId("view-status");
+const gridView = byId("grid-view");
+const wipeView = byId("wipe-view");
+const wipePosition = byId("wipe-position");
 const defaultZoom = slider.defaultValue;
 const imageCenter = { x: 0.5, y: 0.5 };
 const panDirections = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -19,7 +25,10 @@ let mode = modes[0][0];
 let hoverCenter = null;
 let lockedCenter = null;
 let nativePixels = false;
-let panels = [];
+let wipe = false;
+let frames = [];
+let layers = [];
+let fullState = "idle";
 
 function options(container, entries, onSelect) {
   return entries.map(({label, image}, index) => {
@@ -72,42 +81,104 @@ function selectScene() {
 
 function renderPanels() {
   hoverCenter = null;
+  frames = [];
+  layers = [];
+  fullState = "idle";
+  viewStatus.textContent = "";
   const item = SCENES[scene];
   const selected = baseline.selectedOptions[0].textContent;
   const property = modes.find(([key]) => key === mode)[1];
   modeButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(modes[index][0] === mode)));
-  byId("view-status").textContent = "";
-  panels = [
-    ["rgb", "RGB guide", `${item.name} RGB photograph`],
-    [`${mode}-${baseline.value}`, selected, `${item.name} ${property}, ${selected}`],
-    [`${mode}-ours`, "RGBX-SR", `${item.name} ${property}, RGBX-SR`],
-  ].map(([file, label, alt]) => {
-    const figure = document.createElement("figure");
-    figure.className = "panel";
-    const caption = document.createElement("figcaption");
-    caption.textContent = label;
-    const frame = document.createElement("button");
-    frame.type = "button";
-    frame.className = "frame";
-    frame.setAttribute("aria-label", `Zoom all comparisons from ${alt}`);
-    frame.setAttribute("aria-describedby", "overview-help");
-    frame.addEventListener("pointerenter", previewCrop);
-    frame.addEventListener("pointermove", previewCrop);
-    frame.addEventListener("pointerleave", clearPreview);
-    frame.addEventListener("pointercancel", clearPreview);
-    frame.addEventListener("click", event => {
-      lockCrop(event.detail === 0 ? lockedCenter ?? imageCenter : pointInPanel(event));
-    });
-    frame.addEventListener("keydown", panCrop);
-    const image = new Image();
-    image.alt = alt;
-    image.draggable = false;
-    image.src = path(file);
-    frame.append(image);
-    figure.append(caption, frame);
-    return {figure, frame, image, full: path(file, "jpg"), requested: false};
+  const comparison = [
+    ["rgb", "RGB guide"],
+    [`${mode}-bilinear`, "Bilinear input"],
+    [`${mode}-${baseline.value}`, selected],
+    [`${mode}-ours`, "RGBX-SR"],
+  ];
+  panelGrid.classList.toggle("wipe", wipe);
+  if (wipe) {
+    const both = makePanel("Bilinear input", `${item.name} ${property}, before and after`);
+    const reveal = document.createElement("span");
+    reveal.textContent = "RGBX-SR";
+    const inputLabel = document.createElement("span");
+    inputLabel.textContent = "Bilinear input";
+    both.caption.replaceChildren(inputLabel, reveal);
+    addLayer(both.frame, comparison[1][0], inputLabel.textContent);
+    const output = document.createElement("span");
+    output.className = "wipe-layer";
+    addLayer(output, comparison[3][0], reveal.textContent);
+    const divider = document.createElement("span");
+    divider.className = "wipe-divider";
+    divider.ariaHidden = "true";
+    both.frame.append(output, divider);
+    panelGrid.replaceChildren(both.figure);
+  } else {
+    panelGrid.replaceChildren(...comparison.map(([file, label]) => {
+      const panel = makePanel(label, `${item.name}, ${label}`);
+      addLayer(panel.frame, file, `${item.name} ${file === "rgb" ? "photograph" : property + ", " + label}`);
+      return panel.figure;
+    }));
+  }
+  updateView();
+}
+
+function makePanel(label, description) {
+  const figure = document.createElement("figure");
+  figure.className = "panel";
+  const caption = document.createElement("figcaption");
+  caption.textContent = label;
+  const frame = document.createElement("button");
+  frame.type = "button";
+  frame.className = "frame";
+  frame.setAttribute("aria-label", `Zoom from ${description}`);
+  frame.setAttribute("aria-describedby", "overview-help");
+  frame.addEventListener("pointerenter", previewCrop);
+  frame.addEventListener("pointermove", previewCrop);
+  frame.addEventListener("pointerleave", clearPreview);
+  frame.addEventListener("pointercancel", clearPreview);
+  frame.addEventListener("click", event => {
+    lockCrop(event.detail === 0 ? lockedCenter ?? imageCenter : pointInPanel(event));
   });
-  byId("panels").replaceChildren(...panels.map(panel => panel.figure));
+  frame.addEventListener("keydown", panCrop);
+  figure.append(caption, frame);
+  frames.push(frame);
+  return {figure, caption, frame};
+}
+
+function addLayer(container, file, alt) {
+  const image = new Image();
+  image.alt = alt;
+  image.draggable = false;
+  image.src = path(file);
+  container.append(image);
+  layers.push({image, full: path(file, "jpg")});
+}
+
+async function loadFullResolution() {
+  const requested = layers;
+  fullState = "loading";
+  const results = await Promise.allSettled(requested.map(async ({image, full}) => {
+    const original = new Image();
+    original.alt = image.alt;
+    original.draggable = false;
+    original.src = full;
+    await original.decode();
+    return original;
+  }));
+  if (layers !== requested) return;
+  results.forEach((result, index) => {
+    const layer = requested[index];
+    if (result.status !== "fulfilled") {
+      layer.image.closest(".frame").dataset.previewOnly = "true";
+      return;
+    }
+    layer.image.replaceWith(result.value);
+    layer.image = result.value;
+  });
+  fullState = results.every(result => result.status === "fulfilled") ? "ready" : "partial";
+  if (fullState === "partial") {
+    viewStatus.textContent = "Some full-resolution images could not load. Those panels show a preview.";
+  }
   updateView();
 }
 
@@ -173,15 +244,19 @@ function resetView() {
 }
 
 function updateView() {
-  if (!panels.length) return;
+  if (!frames.length) return;
   const [width, height] = SCENES[scene].size;
-  const {clientWidth, clientHeight} = panels[0].frame;
+  const {clientWidth, clientHeight} = frames[0];
   if (!clientWidth || !clientHeight) return;
   const zoom = Number(slider.value);
   const activeCenter = hoverCenter ?? lockedCenter;
   const center = activeCenter ?? imageCenter;
   const fit = Math.min(clientWidth / width, clientHeight / height);
-  const scale = nativePixels ? 1 / (window.devicePixelRatio || 1) : fit * (activeCenter ? zoom : 1);
+  const needsFull = wipe || nativePixels || (activeCenter && zoom > 1);
+  if (needsFull && fullState === "idle") loadFullResolution();
+  const isLoading = Boolean(needsFull && fullState === "loading");
+  loading.hidden = !isLoading;
+  const scale = isLoading ? fit : nativePixels ? 1 / (window.devicePixelRatio || 1) : fit * (activeCenter ? zoom : 1);
   const imageWidth = width * scale;
   const imageHeight = height * scale;
   const left = imageWidth > clientWidth
@@ -191,20 +266,10 @@ function updateView() {
     ? restrict(clientHeight / 2 - center.y * imageHeight, clientHeight - imageHeight, 0)
     : (clientHeight - imageHeight) / 2;
 
-  for (const panel of panels) {
-    panel.image.style.width = `${imageWidth}px`;
-    panel.image.style.height = `${imageHeight}px`;
-    panel.image.style.transform = `translate(${left}px, ${top}px)`;
-    if ((nativePixels || (activeCenter && zoom > 1)) && !panel.requested) {
-      panel.requested = true;
-      const original = new Image();
-      original.onload = () => { panel.image.src = panel.full; };
-      original.onerror = () => {
-        if (panel.figure.isConnected) byId("view-status").textContent =
-          "A full-resolution image could not load. The preview is still available.";
-      };
-      original.src = panel.full;
-    }
+  for (const {image} of layers) {
+    image.style.width = `${imageWidth}px`;
+    image.style.height = `${imageHeight}px`;
+    image.style.transform = `translate(${left}px, ${top}px)`;
   }
 
   const region = byId("region");
@@ -236,6 +301,22 @@ overview.addEventListener("click", event => {
 overview.addEventListener("keydown", panCrop);
 
 baseline.addEventListener("change", renderPanels);
+function setLayout(useWipe) {
+  if (wipe === useWipe) return;
+  wipe = useWipe;
+  gridView.setAttribute("aria-pressed", String(!wipe));
+  wipeView.setAttribute("aria-pressed", String(wipe));
+  byId("baseline-control").hidden = wipe;
+  byId("wipe-control").hidden = !wipe;
+  renderPanels();
+}
+gridView.addEventListener("click", () => setLayout(false));
+wipeView.addEventListener("click", () => setLayout(true));
+wipePosition.addEventListener("input", () => {
+  const amount = `${wipePosition.value}%`;
+  panelGrid.style.setProperty("--reveal", amount);
+  byId("wipe-amount").value = amount;
+});
 slider.addEventListener("input", () => lockCrop(lockedCenter ?? imageCenter));
 native.addEventListener("click", () => {
   nativePixels = !nativePixels;
@@ -250,5 +331,5 @@ byId("reset").addEventListener("click", resetView);
 byId("explore").addEventListener("keydown", event => {
   if (event.key === "Escape") resetView();
 });
-new ResizeObserver(updateView).observe(byId("panels"));
+new ResizeObserver(updateView).observe(panelGrid);
 selectScene();
