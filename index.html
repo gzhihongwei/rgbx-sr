@@ -6,7 +6,7 @@
   <meta name="description" content="RGBX-SR refines depth, surface normals, albedo, and irradiance using a high-resolution RGB guide. Explore full-resolution comparisons with synchronized zoom.">
   <title>RGBX-SR | RGB-Guided Intrinsic Super-Resolution</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css?v=8f6a22b">
+  <link rel="stylesheet" href="style.css?v=paper-teaser">
   <script defer src="scenes.js"></script>
   <script defer src="viewer.js?v=8f6a22b"></script>
   <script defer src="method.js"></script>
@@ -23,49 +23,33 @@
   <main id="top">
     <section class="hero shell" aria-labelledby="title">
       <div class="intro">
-        <h1 id="title">RGB-guided intrinsic <em>super-resolution</em></h1>
-        <p class="lede">Give RGBX-SR a low-resolution intrinsic prediction and its high-resolution RGB image. One shared model upsamples and refines depth, surface normals, albedo, or irradiance.</p>
-        <p class="authors">
-          <a href="https://gzhihongwei.github.io/">George Wei</a><sup>1,*</sup> ·
-          <a href="https://mfischer-ucl.github.io/">Michael Fischer</a><sup>2</sup><br>
-          <a href="https://krsingh.cs.ucdavis.edu/">Krishna Kumar Singh</a><sup>2</sup> ·
-          <a href="https://gorokee.github.io/jsyoon/">Jae Shin Yoon</a><sup>2</sup>
-        </p>
-        <p class="affiliations"><sup>1</sup> Carnegie Mellon University <span></span><sup>2</sup> Adobe</p>
-        <p class="affiliations"><sup>*</sup> Work done during an internship at Adobe.</p>
-        <div class="actions">
-          <a class="primary" href="#explore">Explore results <span aria-hidden="true">↓</span></a>
-          <a class="secondary" href="rgbx-sr.pdf">Preprint &amp; supplement ↗</a>
+        <div>
+          <h1 id="title">RGB-guided intrinsic <em>super-resolution</em></h1>
+          <p class="lede">Give RGBX-SR a low-resolution intrinsic prediction and its high-resolution RGB image. One shared model upsamples and refines depth, surface normals, albedo, or irradiance.</p>
+        </div>
+        <div>
+          <p class="authors">
+            <a href="https://gzhihongwei.github.io/">George Wei</a><sup>1,*</sup> ·
+            <a href="https://mfischer-ucl.github.io/">Michael Fischer</a><sup>2</sup><br>
+            <a href="https://krsingh.cs.ucdavis.edu/">Krishna Kumar Singh</a><sup>2</sup> ·
+            <a href="https://gorokee.github.io/jsyoon/">Jae Shin Yoon</a><sup>2</sup>
+          </p>
+          <p class="affiliations"><sup>1</sup> Carnegie Mellon University <span></span><sup>2</sup> Adobe</p>
+          <p class="affiliations"><sup>*</sup> Work done during an internship at Adobe.</p>
+          <div class="actions">
+            <a class="primary" href="#explore">Explore results <span aria-hidden="true">↓</span></a>
+            <a class="secondary" href="rgbx-sr.pdf">Preprint &amp; supplement ↗</a>
+          </div>
         </div>
       </div>
       <figure class="hero-art">
-        <div class="hero-guide">
-          <img src="assets/workshop/rgb.webp" alt="RGB photograph of a worker leaning over a wooden workbench with power tools" fetchpriority="high">
-          <p><strong>High-resolution RGB guide</strong><span>The same photo guides all four comparisons.</span></p>
-        </div>
-        <div class="hero-pairs">
-          <div class="hero-pair">
-            <strong>Depth</strong>
-            <div><img src="assets/workshop/depth_normalized-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop depth"><span>Low-res input</span></div>
-            <div><img src="assets/workshop/depth_normalized-ours.webp" alt="Refined workshop depth"><span>RGBX-SR</span></div>
-          </div>
-          <div class="hero-pair">
-            <strong>Surface normals</strong>
-            <div><img src="assets/workshop/normal-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop surface normals"><span>Low-res input</span></div>
-            <div><img src="assets/workshop/normal-ours.webp" alt="Refined workshop surface normals"><span>RGBX-SR</span></div>
-          </div>
-          <div class="hero-pair">
-            <strong>Albedo</strong>
-            <div><img src="assets/workshop/albedo-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop albedo"><span>Low-res input</span></div>
-            <div><img src="assets/workshop/albedo-ours.webp" alt="Refined workshop albedo"><span>RGBX-SR</span></div>
-          </div>
-          <div class="hero-pair">
-            <strong>Irradiance</strong>
-            <div><img src="assets/workshop/irradiance-bilinear.webp" alt="Bilinearly enlarged low-resolution workshop irradiance"><span>Low-res input</span></div>
-            <div><img src="assets/workshop/irradiance-ours.webp" alt="Refined workshop irradiance"><span>RGBX-SR</span></div>
-          </div>
-        </div>
-        <figcaption>Inputs are shown bilinearly enlarged. RGBX-SR refines one modality per pass.</figcaption>
+        <a href="assets/paper-teaser.webp" aria-label="Open the paper teaser at full size">
+          <img src="assets/paper-teaser.webp" width="2000" height="1104" fetchpriority="high" alt="Figure 1 from the paper. RGB images of an iguana and an apartment guide refinement of surface normals, depth, albedo, and irradiance. Insets compare bilinear, Upsample Anything, JIIF, and RGBX-SR.">
+        </a>
+        <figcaption>
+          <span>Figure 1 from the paper. The bilinear column shows the low-resolution predictions enlarged to the comparison size.</span>
+          <a href="assets/paper-teaser.webp">Open full-size figure ↗</a>
+        </figcaption>
       </figure>
     </section>
 
