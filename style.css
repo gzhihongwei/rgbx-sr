@@ -45,8 +45,13 @@ sup { margin-left: 2px; color: var(--accent); }
 .primary span { margin-left: 7px; }
 .secondary { border: 1px solid var(--line); }
 .secondary:hover { border-color: var(--accent); }
-.hero-art > a { display: block; padding: 7px; border-radius: 6px; background: white; cursor: zoom-in; }
+.hero-art > a { display: block; position: relative; cursor: zoom-in; }
 .hero-art img { width: 100%; height: auto; }
+/* Recolor the text over transparency without filtering the comparison panels. */
+.teaser-type { position: absolute; inset: 0; pointer-events: none; background: var(--text); -webkit-mask: url("assets/paper-teaser-transparent.webp") center / 100% 100% no-repeat; mask: url("assets/paper-teaser-transparent.webp") center / 100% 100% no-repeat; }
+.teaser-headings { clip-path: inset(0 0 97.05% 0); }
+.teaser-insets-top { clip-path: inset(39.67% 85% 56.88% 4.75%); }
+.teaser-insets-bottom { clip-path: inset(88.22% 85% 8.33% 4.75%); }
 .hero-art figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 13px; }
 figcaption { margin-top: 8px; color: var(--muted); font: 12px/1.5 var(--mono); }
 .gallery { padding-block: 39px 49px; background: #15191b; border-block: 1px solid var(--line); scroll-margin-top: 12px; }
