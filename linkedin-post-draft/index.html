@@ -78,7 +78,7 @@
           <h2 id="copy-heading">Post copy</h2>
           <div class="copy-actions">
             <a href="#media-heading">Media &amp; downloads</a>
-            <button type="button" data-copy-target="post-copy" data-copy-status="post-status">Copy post text</button>
+            <button type="button" id="copy-button">Copy post text</button>
           </div>
         </div>
         <p class="copy-status" id="post-status" role="status"></p>
@@ -98,6 +98,8 @@ A cast shadow creates a sharp edge in a photo while the surface keeps the same s
 
 📄 Paper on arXiv <a href="https://arxiv.org/abs/2612.41449">https://arxiv.org/abs/2612.41449</a>
 
+🧵 Full visual walkthrough on X <a href="https://x.com/gzhihongwei/status/2136507272146653653">https://x.com/gzhihongwei/status/2136507272146653653</a>
+
 🙌 I’m grateful to my collaborators @Michael Fischer and @Krishna Kumar Singh and to my mentor @Yoon Jae Shin for making this work possible.</div>
       </article>
       <aside aria-label="Posting details">
@@ -111,16 +113,6 @@ A cast shadow creates a sharp edge in a photo while the surface keeps the same s
           <li><a href="https://www.linkedin.com/in/krishna-kumar-singh-66586128">Krishna Kumar Singh</a></li>
           <li><a href="https://www.linkedin.com/in/yoon-jae-shin-607571300">Yoon Jae Shin</a></li>
           </ul>
-        </section>
-        <section class="card" aria-labelledby="comment-heading">
-          <div class="copy-header">
-            <h2 id="comment-heading">LinkedIn comment</h2>
-            <button type="button" data-copy-target="comment-copy" data-copy-status="comment-status">Copy comment</button>
-          </div>
-          <p class="post-copy" id="comment-copy">Here’s the full walkthrough on X, with the 10× zoom demo, architecture diagram, and ablation tables.
-
-<a href="https://x.com/gzhihongwei/status/2136507272146653653">https://x.com/gzhihongwei/status/2136507272146653653</a></p>
-          <p class="copy-status" id="comment-status" role="status"></p>
         </section>
       </aside>
     </div>
@@ -170,24 +162,23 @@ A cast shadow creates a sharp edge in a photo while the surface keeps the same s
     </section>
   </main>
   <script>
-    for (const button of document.querySelectorAll("[data-copy-target]")) {
-      const text = document.getElementById(button.dataset.copyTarget);
-      const status = document.getElementById(button.dataset.copyStatus);
+    const copyButton = document.getElementById("copy-button");
+    const postCopy = document.getElementById("post-copy");
+    const copyStatus = document.getElementById("post-status");
 
-      button.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(text.textContent);
-          status.textContent = "Copied.";
-        } catch {
-          const selection = window.getSelection();
-          const range = document.createRange();
-          range.selectNodeContents(text);
-          selection.removeAllRanges();
-          selection.addRange(range);
-          status.textContent = "Text selected. Use your device’s copy command.";
-        }
-      });
-    }
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(postCopy.textContent);
+        copyStatus.textContent = "Post text copied.";
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(postCopy);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyStatus.textContent = "Post text selected. Use your device’s copy command.";
+      }
+    });
   </script>
 </body>
 </html>
