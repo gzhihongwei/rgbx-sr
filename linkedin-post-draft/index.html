@@ -39,6 +39,7 @@
       border-radius: 10px;
     }
     .copy-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .copy-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; }
     button {
       border: 0;
       border-radius: 5px;
@@ -58,8 +59,10 @@
     aside p { color: var(--muted); margin-top: 9px; }
     aside ul { margin: 9px 0 0; padding-left: 18px; }
     video, img { display: block; width: 100%; height: auto; margin-block: 6px 8px; border-radius: 5px; background: #111416; }
-    .attachment { margin-top: 13px; }
-    .attachment + .attachment { border-top: 1px solid var(--line); padding-top: 13px; }
+    .media-card { margin-top: 16px; }
+    .media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 24px 18px; margin-top: 16px; }
+    .attachment { min-width: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+    .downloads { display: flex; flex-wrap: wrap; gap: 6px 14px; }
     .attachment a, details { font-size: 14px; }
     details { margin-top: 5px; }
     summary { cursor: pointer; }
@@ -73,28 +76,25 @@
       <article class="card" aria-labelledby="copy-heading">
         <div class="copy-header">
           <h2 id="copy-heading">Post copy</h2>
-          <button type="button" id="copy-button">Copy post text</button>
+          <div class="copy-actions">
+            <a href="#media-heading">Media &amp; downloads</a>
+            <button type="button" id="copy-button">Copy post text</button>
+          </div>
         </div>
         <p id="copy-status" role="status"></p>
-        <div class="post-copy" id="post-copy">🎉 I’m proud to announce RGBX-SR, the project I worked on during my summer internship at @Adobe Research through the GEM Fellowship from @The National GEM Consortium.
+        <div class="post-copy" id="post-copy">🎉 I’m proud to share RGBX-SR, the work I did during my summer internship at @Adobe Research through the GEM Fellowship from @The National GEM Consortium.
 
-How do you recover details in a low-resolution depth or normal map when some of the sharpest edges in the RGB image come from shadows or texture?
+A cast shadow creates a sharp edge in a photo while the surface keeps the same shape and material color. That makes it tricky to use an RGB photo to sharpen low-resolution predictions of depth, surface normals, albedo, and irradiance.
 
-We built RGBX-SR, a shared model that uses a high-resolution photo to upsample and refine an existing low-resolution prediction. The same model supports depth, surface normals, albedo, and irradiance, one modality per pass.
+🔧 RGBX-SR uses one shared transformer to refine any of the four maps. We train it to recognize boundaries specific to each modality, then refine the low-resolution input in one pass at inference.
 
-The ablations show what each design choice contributes.
+📊 Training across all four modalities lowered mean surface-normal error from 12.885° to 12.594° compared with training four separate specialists.
 
-📊 Training across modalities. Compared with four separate specialists, joint training lowered mean surface-normal error from 12.885° to 12.594° and improved PSNR for depth, albedo, and irradiance.
+🎯 Boundary supervision cut depth boundary error by 11.4%, from 1.075 to 0.952 px.
 
-🎯 Supervising intrinsic boundaries. Adding supervision for material changes, occlusions, surface creases, and shadows lowered depth boundary error by 11.4% (1.075 → 0.952 px). Gradient error also fell for normals, albedo, and irradiance, with small trade-offs in some overall reconstruction scores.
+⚡ We first adapt a pretrained image model to intrinsic maps, then train it for one-pass refinement. At 26,000 updates per run, combining the stages beat either stage alone on all 12 reported metrics.
 
-⚡ Why two stages? Flow matching first adapts a pretrained image model to RGB-guided intrinsic reconstruction. Then we train it to use the low-resolution prediction as a structural reference while recovering detail in a single deterministic pass.
-
-With 26,000 training updates per run, 20,000 flow-matching updates followed by 6,000 refinement updates beat both flow-only training and direct one-step training on all 12 reported metrics. The flow-only model used 20 sampling steps at inference. Both refinement models used one pass.
-
-🔍 On the project page, hover for synchronized 10× zoom across the RGB guide, bilinear input, a selectable baseline, and RGBX-SR. The before/after slider lets you compare the same crop from the input and refined output.
-
-Interactive demo <a href="https://gzhihongwei.github.io/rgbx-sr/">https://gzhihongwei.github.io/rgbx-sr/</a>
+🔍 Try the synchronized 10× zoom and input/output slider <a href="https://gzhihongwei.github.io/rgbx-sr/">https://gzhihongwei.github.io/rgbx-sr/</a>
 
 📄 Paper on arXiv <a href="https://arxiv.org/abs/2612.41449">https://arxiv.org/abs/2612.41449</a>
 
@@ -112,23 +112,56 @@ Interactive demo <a href="https://gzhihongwei.github.io/rgbx-sr/">https://gzhiho
           <li><a href="https://www.linkedin.com/in/yoon-jae-shin-607571300">Yoon Jae Shin</a></li>
           </ul>
         </section>
-        <section class="card" aria-labelledby="media-heading">
-          <h2 id="media-heading">Media</h2>
-          <div class="attachment">
-            <h3>10× zoom demo</h3>
-            <video controls playsinline preload="metadata" src="linked-zoom.mp4?v=16x9" aria-label="RGBX-SR 10× zoom demo" aria-describedby="zoom-description"></video>
-            <a href="linked-zoom.mp4?v=16x9" download="rgbx-sr-zoom-linkedin.mp4">Download LinkedIn-ready MP4</a>
-            <details><summary>Visual description</summary><p id="zoom-description">The RGB guide, bilinear input, Upsample Anything, and RGBX-SR surface normals zoom together into the same workshop crop. At 10×, the viewer can inspect the edges and surface orientations around the tools. Photo by Jeriden Villegas on Unsplash.</p></details>
-          </div>
-          <div class="attachment">
-            <h3>Two-stage training ablation</h3>
-            <img src="training-schedule.png" width="1200" height="675" alt="Four metrics from Table 7 compare three training schedules at 26,000 updates each. Two-stage training gives the lowest depth boundary and normal errors and the highest albedo and irradiance PSNR. It led on all 12 reported metrics.">
-            <a href="training-schedule.png" download>Download table PNG</a>
-            <details><summary>Alt text</summary><p>Four metrics from Table 7 compare three training schedules at 26,000 updates each. Two-stage training gives the lowest depth boundary and normal errors and the highest albedo and irradiance PSNR. It led on all 12 reported metrics.</p></details>
-          </div>
+        <section class="card" aria-labelledby="thread-heading">
+          <h2 id="thread-heading">X thread</h2>
+          <p>Once the X thread is live, add the link to its first post in a LinkedIn comment for the full visual walkthrough.</p>
         </section>
       </aside>
     </div>
+    <section class="card media-card" aria-labelledby="media-heading">
+      <div class="copy-header">
+        <h2 id="media-heading">Media</h2>
+        <a href="rgbx-sr-linkedin-media.zip" download>Download all media (ZIP)</a>
+      </div>
+      <div class="media-grid">
+          <article class="attachment">
+            <h3>10× linked zoom animation</h3>
+            <video controls playsinline preload="metadata" src="linked-zoom.mp4?v=16x9" width="1280" height="720" aria-label="RGBX-SR 10× zoom demo" aria-describedby="zoom-description"></video>
+            <div class="downloads"><a href="linked-zoom.mp4?v=16x9" download="rgbx-sr-zoom-linkedin.mp4">Download LinkedIn-ready MP4</a><a href="linked-zoom.gif" download>Download original GIF</a></div>
+            <details><summary>Visual description</summary><p id="zoom-description">Four panels zoom together from a workshop scene to a 10× crop around the tools and workbench. The panels show the RGB photo, bilinearly enlarged surface-normal input, Upsample Anything, and RGBX-SR. Photo by Jeriden Villegas on Unsplash.</p></details>
+          </article>
+          <article class="attachment">
+            <h3>RGBX-SR architecture</h3>
+            <img src="pipeline.png" width="1750" height="879" loading="lazy" alt="A frozen VAE encodes the high-resolution RGB guide and low-resolution intrinsic input. A modality prompt conditions the shared transformer. Stage 1 adapts it with flow matching, and stage 2 trains it to refine the low-resolution input in one pass. Both stages use auxiliary boundary supervision.">
+            <div class="downloads"><a href="pipeline.png" download>Download PNG</a></div>
+            <details><summary>Alt text</summary><p>A frozen VAE encodes the high-resolution RGB guide and low-resolution intrinsic input. A modality prompt conditions the shared transformer. Stage 1 adapts it with flow matching, and stage 2 trains it to refine the low-resolution input in one pass. Both stages use auxiliary boundary supervision.</p></details>
+          </article>
+          <article class="attachment">
+            <h3>One scene, different boundaries</h3>
+            <img src="boundaries.png" width="1600" height="556" loading="lazy" alt="An indoor scene shown in RGB, depth, surface normals, albedo, and irradiance, with edge maps beneath. Colored markers identify wood grain, a cast shadow, a brick surface crease, and a depth discontinuity.">
+            <div class="downloads"><a href="boundaries.png" download>Download PNG</a></div>
+            <details><summary>Alt text</summary><p>An indoor scene shown in RGB, depth, surface normals, albedo, and irradiance, with edge maps beneath. Colored markers identify wood grain, a cast shadow, a brick surface crease, and a depth discontinuity.</p></details>
+          </article>
+          <article class="attachment">
+            <h3>Shared training ablation</h3>
+            <img src="shared-training.png" width="1200" height="675" loading="lazy" alt="Selected results from Table 2 compare four specialists with one shared model. Mean normal error falls from 12.885° to 12.594°. Depth PSNR rises from 25.975 to 26.104 dB, albedo PSNR from 23.454 to 23.465 dB, and irradiance PSNR from 27.051 to 27.434 dB.">
+            <div class="downloads"><a href="shared-training.png" download>Download PNG</a></div>
+            <details><summary>Alt text</summary><p>Selected results from Table 2 compare four specialists with one shared model. Mean normal error falls from 12.885° to 12.594°. Depth PSNR rises from 25.975 to 26.104 dB, albedo PSNR from 23.454 to 23.465 dB, and irradiance PSNR from 27.051 to 27.434 dB.</p></details>
+          </article>
+          <article class="attachment">
+            <h3>Boundary supervision ablation</h3>
+            <img src="boundary-training.png" width="1200" height="675" loading="lazy" alt="Selected results from Table 2 compare the shared model with and without boundary supervision. Depth boundary error falls from 1.075 to 0.952 px. Gradient MAE falls from 0.01249 to 0.01243 for normals, 0.00779 to 0.00743 for albedo, and 0.00525 to 0.00516 for irradiance.">
+            <div class="downloads"><a href="boundary-training.png" download>Download PNG</a></div>
+            <details><summary>Alt text</summary><p>Selected results from Table 2 compare the shared model with and without boundary supervision. Depth boundary error falls from 1.075 to 0.952 px. Gradient MAE falls from 0.01249 to 0.01243 for normals, 0.00779 to 0.00743 for albedo, and 0.00525 to 0.00516 for irradiance.</p></details>
+          </article>
+          <article class="attachment">
+            <h3>Two-stage training ablation table</h3>
+            <img src="training-schedule.png" width="1200" height="675" loading="lazy" alt="Four metrics from Table 7 compare three training schedules at 26,000 updates each. Two-stage training gives the lowest depth boundary and normal errors and the highest albedo and irradiance PSNR. It led on all 12 reported metrics.">
+            <div class="downloads"><a href="training-schedule.png" download>Download PNG</a></div>
+            <details><summary>Alt text</summary><p>Four metrics from Table 7 compare three training schedules at 26,000 updates each. Two-stage training gives the lowest depth boundary and normal errors and the highest albedo and irradiance PSNR. It led on all 12 reported metrics.</p></details>
+          </article>
+      </div>
+    </section>
   </main>
   <script>
     const copyButton = document.getElementById("copy-button");
